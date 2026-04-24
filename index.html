@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador Hipotecario Chile 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;0,9..144,800;1,9..144,300&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0e1a2b;
+    --ink-soft: #2c3e55;
+    --mist: #f0f4f8;
+    --white: #ffffff;
+    --gold: #c9943a;
+    --gold-light: #f0d9a8;
+    --teal: #0d6e6e;
+    --teal-light: #e0f2f2;
+    --red: #b03a2e;
+    --border: #d4dde8;
+    --shadow: 0 4px 24px rgba(14,26,43,.10);
+    --shadow-lg: 0 12px 48px rgba(14,26,43,.16);
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--mist);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+
+  /* ── HERO HEADER ── */
+  header {
+    background: var(--ink);
+    color: var(--white);
+    padding: 48px 40px 36px;
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 70% 120% at 80% 50%, rgba(201,148,58,.18) 0%, transparent 65%),
+                radial-gradient(ellipse 50% 80% at 10% 80%, rgba(13,110,110,.2) 0%, transparent 60%);
+  }
+  header::after {
+    content: '₂₀₂₆';
+    position: absolute; right: 40px; bottom: -10px;
+    font-family: 'Fraunces', serif;
+    font-size: 120px;
+    font-weight: 800;
+    color: rgba(255,255,255,.04);
+    line-height: 1;
+    pointer-events: none;
+  }
+  .header-inner { position: relative; max-width: 960px; margin: 0 auto; }
+  .header-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(201,148,58,.2); border: 1px solid rgba(201,148,58,.35);
+    color: var(--gold-light); border-radius: 20px;
+    font-size: 11px; font-weight: 600; letter-spacing: .8px; text-transform: uppercase;
+    padding: 4px 12px; margin-bottom: 16px;
+  }
+  .header-badge::before { content: '●'; font-size: 8px; color: var(--gold); }
+  h1 {
+    font-family: 'Fraunces', serif;
+    font-size: clamp(28px, 4vw, 46px);
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 10px;
+  }
+  h1 em { font-style: italic; color: var(--gold-light); font-weight: 300; }
+  .header-sub {
+    color: rgba(255,255,255,.55);
+    font-size: 14px;
+    max-width: 520px;
+    line-height: 1.6;
+  }
+  .source-row {
+    margin-top: 18px;
+    display: flex; gap: 16px; flex-wrap: wrap;
+  }
+  .source-pill {
+    font-size: 11px; color: rgba(255,255,255,.45);
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 20px; padding: 3px 10px;
+  }
+
+  /* ── MAIN LAYOUT ── */
+  main {
+    max-width: 960px; margin: 0 auto;
+    padding: 32px 20px 60px;
+  }
+
+  /* ── RATES STRIP ── */
+  .rates-strip {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px; margin-bottom: 28px;
+  }
+  .rate-tile {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    position: relative;
+    transition: box-shadow .2s;
+    cursor: pointer;
+  }
+  .rate-tile:hover { box-shadow: var(--shadow); }
+  .rate-tile.selected {
+    border-color: var(--teal);
+    box-shadow: 0 0 0 2px rgba(13,110,110,.25), var(--shadow);
+  }
+  .rate-tile.best { border-color: var(--gold); }
+  .rate-tile.best::after {
+    content: '★ MEJOR';
+    position: absolute; top: -1px; right: -1px;
+    background: var(--gold); color: white;
+    font-size: 9px; font-weight: 700; letter-spacing: .5px;
+    padding: 3px 7px; border-radius: 0 var(--radius-sm) 0 6px;
+  }
+  .rate-bank { font-size: 11px; color: #7a8fa6; font-weight: 500; margin-bottom: 4px; }
+  .rate-pct {
+    font-family: 'Fraunces', serif;
+    font-size: 22px; font-weight: 600; color: var(--ink);
+  }
+  .rate-type { font-size: 10px; color: #9aacbc; margin-top: 2px; }
+
+  /* ── CONTROLS CARD ── */
+  .controls-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px 32px;
+    margin-bottom: 24px;
+    box-shadow: var(--shadow);
+  }
+  .controls-grid { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 28px; }
+  @media(max-width: 760px) { .controls-grid { grid-template-columns: 1fr 1fr; } }
+  @media(max-width: 480px) { .controls-grid { grid-template-columns: 1fr; } }
+
+  .ctrl-label {
+    font-size: 11px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: .7px; color: #7a8fa6; margin-bottom: 6px;
+  }
+  .ctrl-value {
+    font-family: 'Fraunces', serif;
+    font-size: 28px; font-weight: 600; color: var(--ink);
+    line-height: 1; margin-bottom: 10px;
+  }
+  .ctrl-value span { font-size: 14px; font-weight: 300; font-family: 'DM Sans', sans-serif; color: #7a8fa6; }
+  input[type=range] {
+    -webkit-appearance: none; width: 100%; height: 4px;
+    background: var(--border); border-radius: 2px; outline: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 18px; height: 18px;
+    border-radius: 50%; background: var(--ink);
+    border: 3px solid white; box-shadow: 0 1px 6px rgba(0,0,0,.3); cursor: pointer;
+  }
+  input[type=range]:focus::-webkit-slider-thumb { background: var(--teal); }
+  .year-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .year-btn {
+    padding: 5px 10px; border: 1px solid var(--border); border-radius: 6px;
+    font-size: 12px; font-weight: 600; cursor: pointer; background: var(--white);
+    color: var(--ink-soft); transition: all .15s;
+  }
+  .year-btn:hover { border-color: var(--teal); color: var(--teal); }
+  .year-btn.active { background: var(--ink); color: white; border-color: var(--ink); }
+  .custom-rate-row input[type=number] {
+    width: 90px; padding: 6px 10px;
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    font-family: 'Fraunces', serif; font-size: 18px; font-weight: 600;
+    color: var(--ink); outline: none; text-align: center;
+  }
+  .custom-rate-row input[type=number]:focus { border-color: var(--teal); }
+  .custom-rate-row label { font-size: 14px; color: #7a8fa6; }
+
+  /* ── SUMMARY CARDS ── */
+  .summary-grid {
+    display: grid; grid-template-columns: 1fr 1fr 1fr;
+    gap: 14px; margin-bottom: 24px;
+  }
+  @media(max-width: 640px) { .summary-grid { grid-template-columns: 1fr; } }
+  .sum-card {
+    border-radius: var(--radius);
+    padding: 22px 24px;
+    position: relative; overflow: hidden;
+  }
+  .sum-card::before {
+    content: ''; position: absolute; right: -20px; bottom: -20px;
+    width: 80px; height: 80px; border-radius: 50%;
+    background: rgba(255,255,255,.08);
+  }
+  .sum-card.primary { background: var(--ink); color: white; }
+  .sum-card.teal { background: var(--teal); color: white; }
+  .sum-card.gold { background: var(--gold); color: white; }
+  .sum-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .7px; opacity: .65; margin-bottom: 8px; }
+  .sum-big {
+    font-family: 'Fraunces', serif;
+    font-size: 30px; font-weight: 700; line-height: 1;
+    margin-bottom: 4px;
+  }
+  .sum-small { font-size: 12px; opacity: .7; }
+
+  /* ── SECTION HEADING ── */
+  .section-h {
+    font-family: 'Fraunces', serif;
+    font-size: 20px; font-weight: 600; color: var(--ink);
+    margin: 28px 0 14px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-h::after {
+    content: ''; flex: 1; height: 1px; background: var(--border);
+  }
+
+  /* ── TABLE ── */
+  .table-wrap {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    margin-bottom: 24px;
+  }
+  .table-scroll { max-height: 400px; overflow-y: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    background: var(--ink); color: var(--white);
+    font-size: 11px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: .6px; padding: 12px 16px; text-align: right;
+    position: sticky; top: 0; z-index: 2;
+  }
+  thead th:first-child { text-align: left; }
+  tbody td {
+    padding: 10px 16px; border-bottom: 1px solid #edf2f7;
+    font-size: 13px; text-align: right; color: var(--ink-soft);
+  }
+  tbody td:first-child { text-align: left; font-weight: 600; color: var(--ink); }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:nth-child(even) td { background: #f8fafc; }
+  tbody tr:hover td { background: var(--teal-light) !important; }
+  .pill-capital { color: var(--teal); font-weight: 600; }
+  .pill-interest { color: var(--red); font-weight: 600; }
+
+  /* ── COMPARISON TABLE ── */
+  .comp-table { width: 100%; border-collapse: collapse; }
+  .comp-table th {
+    background: #1b2d42; color: white;
+    font-size: 11px; text-transform: uppercase; letter-spacing: .6px;
+    padding: 11px 14px; text-align: right;
+  }
+  .comp-table th:first-child { text-align: left; }
+  .comp-table td { padding: 11px 14px; border-bottom: 1px solid #edf2f7; font-size: 13px; text-align: right; }
+  .comp-table td:first-child { text-align: left; font-weight: 600; }
+  .comp-table tr:hover td { background: #f1f8f8; }
+  .comp-table tr.highlight-row td { background: #e6f4f4; }
+  .comp-table tr.highlight-row td:first-child { color: var(--teal); }
+  .badge-best {
+    display: inline-block; background: var(--gold); color: white;
+    font-size: 9px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase;
+    border-radius: 4px; padding: 2px 6px; margin-left: 6px; vertical-align: middle;
+  }
+
+  /* ── CHART BAR ── */
+  .bar-wrap { display: flex; gap: 4px; align-items: flex-end; height: 60px; margin-top: 10px; }
+  .bar-seg { border-radius: 3px 3px 0 0; transition: height .5s ease; }
+  .bar-cap { background: var(--teal); }
+  .bar-int { background: var(--gold); opacity: .8; }
+
+  /* ── AMORT CHART ── */
+  .chart-container {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px 28px;
+    box-shadow: var(--shadow);
+    margin-bottom: 24px;
+  }
+  .chart-canvas { width: 100%; height: 200px; position: relative; overflow: hidden; }
+  .stacked-bars { display: flex; gap: 5px; align-items: flex-end; height: 180px; }
+  .stacked-bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 0; }
+  .stacked-bar { width: 100%; border-radius: 3px 3px 0 0; }
+  .bar-label { font-size: 9px; color: #9aacbc; margin-top: 5px; }
+  .legend { display: flex; gap: 16px; margin-top: 10px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #7a8fa6; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; }
+
+  /* ── INFO NOTES ── */
+  .info-box {
+    background: #fffbf0; border: 1px solid #f0d9a8;
+    border-left: 4px solid var(--gold);
+    border-radius: var(--radius-sm);
+    padding: 14px 18px;
+    font-size: 12px; line-height: 1.7; color: #5a4a2a;
+    margin-bottom: 20px;
+  }
+  .info-box strong { color: var(--gold); }
+
+  /* ── FOOTER ── */
+  footer {
+    text-align: center; padding: 28px 20px;
+    font-size: 11px; color: #9aacbc;
+    border-top: 1px solid var(--border);
+    background: var(--white);
+  }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp { from { opacity:0; transform: translateY(16px); } to { opacity:1; transform: none; } }
+  .animate { animation: fadeUp .5s ease both; }
+  .animate:nth-child(2) { animation-delay: .08s; }
+  .animate:nth-child(3) { animation-delay: .16s; }
+  .animate:nth-child(4) { animation-delay: .24s; }
+
+  /* ── SELECTED TASA INDICATOR ── */
+  .selected-tasa-bar {
+    background: var(--teal-light);
+    border: 1px solid rgba(13,110,110,.25);
+    border-radius: var(--radius-sm);
+    padding: 10px 16px;
+    font-size: 13px; color: var(--teal);
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 20px;
+  }
+  .selected-tasa-bar strong { font-family: 'Fraunces', serif; font-size: 18px; }
+
+  /* scrollbar */
+  .table-scroll::-webkit-scrollbar { width: 5px; }
+  .table-scroll::-webkit-scrollbar-track { background: #f0f4f8; }
+  .table-scroll::-webkit-scrollbar-thumb { background: #c8d4df; border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-badge">Mercado Hipotecario Chileno</div>
+    <h1>Simulador de <em>Crédito Hipotecario</em></h1>
+    <p class="header-sub">Calcula tu dividendo mensual, tabla de amortización y comparativa de bancos para un crédito a 20 años en UF. Tasas actualizadas a abril 2026.</p>
+    <div class="source-row">
+      <span class="source-pill">Banco Central de Chile</span>
+      <span class="source-pill">CMF Chile</span>
+      <span class="source-pill">Sistema Francés (cuota fija)</span>
+      <span class="source-pill">Plazo: 20 años · 240 cuotas</span>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- RATE SELECTOR STRIP -->
+  <div class="section-h" style="margin-top:0">Selecciona la tasa de tu banco</div>
+  <div class="rates-strip" id="ratesStrip">
+    <div class="rate-tile best selected" onclick="selectRate(3.39, this)" data-rate="3.39">
+      <div class="rate-bank">Banco Itaú</div>
+      <div class="rate-pct">3.39%</div>
+      <div class="rate-type">Tasa fija anual UF</div>
+    </div>
+    <div class="rate-tile" onclick="selectRate(3.70, this)" data-rate="3.70">
+      <div class="rate-bank">Banco Falabella</div>
+      <div class="rate-pct">3.70%</div>
+      <div class="rate-type">Tasa fija anual UF</div>
+    </div>
+    <div class="rate-tile" onclick="selectRate(4.10, this)" data-rate="4.10">
+      <div class="rate-bank">Promedio BCCh</div>
+      <div class="rate-pct">4.10%</div>
+      <div class="rate-type">Referencia mercado</div>
+    </div>
+    <div class="rate-tile" onclick="selectRate(4.19, this)" data-rate="4.19">
+      <div class="rate-bank">BancoEstado</div>
+      <div class="rate-pct">4.19%</div>
+      <div class="rate-type">Tasa fija anual UF</div>
+    </div>
+    <div class="rate-tile" onclick="selectRate(4.50, this)" data-rate="4.50">
+      <div class="rate-bank">Coopeuch</div>
+      <div class="rate-pct">4.50%</div>
+      <div class="rate-type">Tasa fija anual UF</div>
+    </div>
+    <div class="rate-tile" onclick="selectRate(5.99, this)" data-rate="5.99">
+      <div class="rate-bank">Tasa máx. mercado</div>
+      <div class="rate-pct">5.99%</div>
+      <div class="rate-type">Tasa fija anual UF</div>
+    </div>
+  </div>
+
+  <!-- CONTROLS -->
+  <div class="controls-card animate">
+    <div class="controls-grid">
+      <div>
+        <div class="ctrl-label">Valor de la propiedad</div>
+        <div class="ctrl-value" id="propDisplay">3.000 <span>UF</span></div>
+        <input type="range" id="propSlider" min="500" max="12000" step="50" value="3000" oninput="onSlider()">
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:#9aacbc;margin-top:4px">
+          <span>UF 500</span><span>UF 12.000</span>
+        </div>
+      </div>
+      <div>
+        <div class="ctrl-label">Pie (financiamiento propio)</div>
+        <div class="ctrl-value" id="pieDisplay">20 <span>%</span></div>
+        <input type="range" id="pieSlider" min="10" max="50" step="5" value="20" oninput="onSlider()">
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:#9aacbc;margin-top:4px">
+          <span>10%</span><span>50%</span>
+        </div>
+      </div>
+      <div>
+        <div class="ctrl-label">Plazo del crédito</div>
+        <div class="ctrl-value" id="plazoDisplay">20 <span>años</span></div>
+        <input type="range" id="plazoSlider" min="5" max="30" step="1" value="20" oninput="onPlazoSlider()">
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:#9aacbc;margin-top:4px">
+          <span>5 años</span><span>30 años</span>
+        </div>
+        <div class="year-btns">
+          <button class="year-btn" onclick="setPlazo(10)">10a</button>
+          <button class="year-btn" onclick="setPlazo(15)">15a</button>
+          <button class="year-btn active" onclick="setPlazo(20)">20a</button>
+          <button class="year-btn" onclick="setPlazo(25)">25a</button>
+          <button class="year-btn" onclick="setPlazo(30)">30a</button>
+        </div>
+      </div>
+        <div class="custom-rate-row">
+          <input type="number" id="customRate" min="1" max="15" step="0.01" value="3.39" oninput="onCustomRate()">
+          <label>% anual UF</label>
+        </div>
+        <div style="font-size:11px;color:#9aacbc;margin-top:8px;line-height:1.5">O selecciona un banco arriba. La tasa personalizada tiene prioridad.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SELECTED TASA BAR -->
+  <div class="selected-tasa-bar">
+    <span>Tasa anual seleccionada:</span>
+    <strong id="tasaDisplay">3.39%</strong>
+    <span>→ Tasa mensual: <strong id="tasaMensual">0.2815%</strong></span>
+    <span>Plazo: <strong id="plazoInfo">240 cuotas (20 años)</strong></span>
+  </div>
+
+  <!-- SUMMARY CARDS -->
+  <div class="summary-grid animate">
+    <div class="sum-card primary">
+      <div class="sum-label">Dividendo mensual</div>
+      <div class="sum-big" id="sumDividendo">—</div>
+      <div class="sum-small" id="sumDivCLP">—</div>
+    </div>
+    <div class="sum-card teal">
+      <div class="sum-label">Total intereses</div>
+      <div class="sum-big" id="sumIntereses">—</div>
+      <div class="sum-small" id="sumIntCLP">—</div>
+    </div>
+    <div class="sum-card gold">
+      <div class="sum-label">Costo total crédito</div>
+      <div class="sum-big" id="sumTotal">—</div>
+      <div class="sum-small" id="sumTotalCLP">—</div>
+    </div>
+  </div>
+
+  <!-- MINI SUMMARY -->
+  <div class="info-box" id="infoBox">—</div>
+
+  <!-- STACKED BAR CHART -->
+  <div class="section-h">Evolución anual — Capital vs Intereses</div>
+  <div class="chart-container">
+    <div class="stacked-bars" id="stackedChart"></div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:var(--teal)"></div> Capital amortizado</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--gold)"></div> Intereses pagados</div>
+    </div>
+  </div>
+
+  <!-- AMORTIZATION TABLE -->
+  <div class="section-h">Tabla de amortización anual</div>
+  <div class="table-wrap">
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th style="text-align:left">Año</th>
+            <th>Cuota mensual (UF)</th>
+            <th>Capital amortizado (UF)</th>
+            <th>Intereses pagados (UF)</th>
+            <th>Saldo pendiente (UF)</th>
+            <th>% Capital pagado</th>
+          </tr>
+        </thead>
+        <tbody id="amortBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- COMPARISON TABLE -->
+  <div class="section-h">Comparativa de bancos — misma propiedad</div>
+  <div class="table-wrap">
+    <table class="comp-table" id="compTable">
+      <thead>
+        <tr>
+          <th style="text-align:left">Banco</th>
+          <th>Tasa anual</th>
+          <th>Dividendo/mes</th>
+          <th>Total intereses</th>
+          <th>Costo total</th>
+          <th>Ahorro vs máx.</th>
+        </tr>
+      </thead>
+      <tbody id="compBody"></tbody>
+    </table>
+  </div>
+
+  <div class="info-box">
+    <strong>⚠️ Aviso legal:</strong> Esta simulación es de carácter <strong>referencial</strong> y no constituye una oferta de crédito. Los créditos hipotecarios en Chile se denominan en <strong>UF</strong> (Unidad de Fomento), unidad indexada mensualmente al IPC, por lo que el valor en pesos del dividendo varía con la inflación. El valor UF al 23/04/2026 es aprox. <strong>$39.800 CLP</strong>. Las tasas reales ofrecidas por cada institución dependen del perfil crediticio del solicitante, el porcentaje de pie, el tipo de propiedad (nueva/usada) y la relación bancaria. No se incluyen <strong>seguros de desgravamen ni incendio</strong> (aprox. 0,3–0,5% adicional). Consulte directamente con la institución financiera de su preferencia o con la CMF para condiciones definitivas.
+    <br><br>Fuentes: <strong>Banco Central de Chile</strong> (EMF marzo 2026), <strong>neatpagos.com</strong> (tasas bancos abril 2026), <strong>Propital / RVC</strong> (análisis de mercado 2026).
+  </div>
+
+</main>
+
+<footer>
+  Simulador Hipotecario Chile 2026 · Datos: Banco Central de Chile · CMF · Tasas: abril 2026
+</footer>
+
+<script>
+const UF_CLP = 39800;
+let currentRate = 3.39;
+let currentPlazo = 20; // años
+
+const banks = [
+  { name: 'Banco Itaú', rate: 3.39, best: true },
+  { name: 'Banco Falabella', rate: 3.70 },
+  { name: 'Promedio BCCh', rate: 4.10 },
+  { name: 'BancoEstado', rate: 4.19 },
+  { name: 'Coopeuch', rate: 4.50 },
+  { name: 'Máx. mercado', rate: 5.99 }
+];
+
+function fmt(uf, dec=4) { return uf.toFixed(dec).replace('.', ','); }
+function fmtUF(uf) { return 'UF ' + uf.toFixed(2).replace('.', ','); }
+function fmtCLP(uf) { return '≈ $' + Math.round(uf * UF_CLP).toLocaleString('es-CL') + ' CLP'; }
+
+function calcCuota(capital, annualRate, months) {
+  const r = annualRate / 100 / 12;
+  if (r === 0) return capital / months;
+  return capital * (r * Math.pow(1+r, months)) / (Math.pow(1+r, months) - 1);
+}
+
+function getCapital() {
+  const prop = parseFloat(document.getElementById('propSlider').value);
+  const pie = parseFloat(document.getElementById('pieSlider').value);
+  return prop * (1 - pie / 100);
+}
+
+function getPlazo() { return currentPlazo; }
+
+function selectRate(rate, el) {
+  currentRate = rate;
+  document.getElementById('customRate').value = rate;
+  document.querySelectorAll('.rate-tile').forEach(t => t.classList.remove('selected'));
+  if (el) el.classList.add('selected');
+  compute();
+}
+
+function onCustomRate() {
+  const v = parseFloat(document.getElementById('customRate').value);
+  if (!isNaN(v) && v > 0) {
+    currentRate = v;
+    document.querySelectorAll('.rate-tile').forEach(t => t.classList.remove('selected'));
+    compute();
+  }
+}
+
+function onSlider() {
+  document.getElementById('propDisplay').textContent =
+    parseFloat(document.getElementById('propSlider').value).toLocaleString('es-CL') + ' UF';
+  document.getElementById('pieDisplay').textContent =
+    document.getElementById('pieSlider').value + ' %';
+  compute();
+}
+
+function onPlazoSlider() {
+  currentPlazo = parseInt(document.getElementById('plazoSlider').value);
+  document.getElementById('plazoDisplay').innerHTML = currentPlazo + ' <span>años</span>';
+  // sync quick buttons
+  document.querySelectorAll('.year-btn').forEach(b => {
+    b.classList.toggle('active', parseInt(b.textContent) === currentPlazo);
+  });
+  compute();
+}
+
+function setPlazo(y) {
+  currentPlazo = y;
+  document.getElementById('plazoSlider').value = y;
+  document.getElementById('plazoDisplay').innerHTML = y + ' <span>años</span>';
+  document.querySelectorAll('.year-btn').forEach(b => {
+    b.classList.toggle('active', parseInt(b.textContent) === y);
+  });
+  compute();
+}
+
+function compute() {
+  const r = currentRate;
+  const capital = getCapital();
+  const anos = getPlazo();
+  const n = anos * 12;
+  const cuota = calcCuota(capital, r, n);
+  const totalPagado = cuota * n;
+  const totalInt = totalPagado - capital;
+
+  document.getElementById('tasaDisplay').textContent = r.toFixed(2) + '%';
+  document.getElementById('tasaMensual').textContent = (r / 12).toFixed(4) + '%';
+  document.getElementById('plazoInfo').textContent = `${n} cuotas (${anos} años)`;
+  document.getElementById('sumDividendo').textContent = fmtUF(cuota);
+  document.getElementById('sumDivCLP').textContent = fmtCLP(cuota);
+  document.getElementById('sumIntereses').textContent = fmtUF(totalInt);
+  document.getElementById('sumIntCLP').textContent = fmtCLP(totalInt);
+  document.getElementById('sumTotal').textContent = fmtUF(totalPagado);
+  document.getElementById('sumTotalCLP').textContent = fmtCLP(totalPagado);
+
+  const prop = parseFloat(document.getElementById('propSlider').value);
+  const pie = parseFloat(document.getElementById('pieSlider').value);
+  document.getElementById('infoBox').innerHTML =
+    `<strong>Resumen:</strong> Propiedad de <strong>UF ${prop.toLocaleString('es-CL')}</strong> (≈ ${fmtCLP(prop)}), pie del <strong>${pie}%</strong> (UF ${(prop*pie/100).toFixed(0)}), capital financiado <strong>UF ${capital.toFixed(0)}</strong>. Con una tasa de <strong>${r.toFixed(2)}%</strong> anual UF en sistema francés a <strong>${anos} años</strong> (${n} cuotas), pagas <strong>${fmtUF(cuota)}/mes</strong>. El costo financiero total (intereses) equivale a <strong>${((totalInt/capital)*100).toFixed(1)}%</strong> del capital solicitado.`;
+
+  buildAmort(capital, r, cuota, anos);
+  buildChart(capital, r, cuota, anos);
+  buildComparison(capital, anos);
+}
+
+function buildAmort(capital, annualRate, cuota, anos) {
+  const r = annualRate / 100 / 12;
+  let saldo = capital;
+  let html = '';
+  for (let y = 1; y <= anos; y++) {
+    let capAnual = 0, intAnual = 0;
+    for (let m = 0; m < 12; m++) {
+      const intMes = saldo * r;
+      const capMes = cuota - intMes;
+      capAnual += capMes;
+      intAnual += intMes;
+      saldo -= capMes;
+    }
+    if (saldo < 0.001) saldo = 0;
+    const pctPagado = ((capital - saldo) / capital * 100).toFixed(1);
+    html += `<tr>
+      <td>Año ${y}</td>
+      <td>${fmt(cuota, 4)}</td>
+      <td class="pill-capital">${fmt(capAnual, 4)}</td>
+      <td class="pill-interest">${fmt(intAnual, 4)}</td>
+      <td>${fmt(Math.max(saldo, 0), 4)}</td>
+      <td>${pctPagado}%</td>
+    </tr>`;
+  }
+  document.getElementById('amortBody').innerHTML = html;
+}
+
+function buildChart(capital, annualRate, cuota, anos) {
+  const r = annualRate / 100 / 12;
+  let saldo = capital;
+  let caps = [], ints = [];
+  for (let y = 0; y < anos; y++) {
+    let ca = 0, ia = 0;
+    for (let m = 0; m < 12; m++) {
+      const im = saldo * r;
+      const cm = cuota - im;
+      ca += cm; ia += im; saldo -= cm;
+    }
+    caps.push(ca); ints.push(ia);
+  }
+  const maxVal = Math.max(...caps.map((c,i) => c + ints[i]));
+  const h = 160;
+  let html = '';
+  // For many years, show every 2nd label to avoid crowding
+  for (let y = 0; y < anos; y++) {
+    const intH = (ints[y] / maxVal * h).toFixed(1);
+    const capH = (caps[y] / maxVal * h).toFixed(1);
+    const showLabel = anos <= 20 || (y % 2 === 0);
+    html += `<div class="stacked-bar-wrap">
+      <div style="display:flex;flex-direction:column-reverse;height:${h}px;width:100%;gap:2px">
+        <div class="stacked-bar" style="height:${capH}px;background:var(--teal);border-radius:2px 2px 0 0"></div>
+        <div class="stacked-bar" style="height:${intH}px;background:var(--gold);opacity:.85;border-radius:2px 2px 0 0"></div>
+      </div>
+      <div class="bar-label">${showLabel ? (y+1) : ''}</div>
+    </div>`;
+  }
+  document.getElementById('stackedChart').innerHTML = html;
+}
+
+function buildComparison(capital, anos) {
+  const n = anos * 12;
+  const cuotaMax = calcCuota(capital, 5.99, n);
+  const totalMax = cuotaMax * n;
+  let html = '';
+  banks.forEach(b => {
+    const cuota = calcCuota(capital, b.rate, n);
+    const total = cuota * n;
+    const ahorro = totalMax - total;
+    const isSelected = Math.abs(b.rate - currentRate) < 0.001;
+    html += `<tr class="${isSelected ? 'highlight-row' : ''}">
+      <td>${b.name}${b.best ? '<span class="badge-best">★ mejor</span>' : ''}</td>
+      <td>${b.rate.toFixed(2)}%</td>
+      <td>${fmtUF(cuota)}</td>
+      <td>${fmtUF(total - capital)}</td>
+      <td>${fmtUF(total)}</td>
+      <td style="color:var(--teal);font-weight:600">${ahorro > 0 ? '+ ' + fmtUF(ahorro) : '—'}</td>
+    </tr>`;
+  });
+  document.getElementById('compBody').innerHTML = html;
+}
+
+// init
+compute();
+</script>
+</body>
+</html>
